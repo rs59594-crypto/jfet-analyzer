@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 06 · FET Bias &amp; Q-Point Analyzer</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="hero">
+  <div class="shell">
+    <p class="overline">ENG29 2121 · LAB 06 · N-CHANNEL FET DC BIAS</p>
+    <h1>FET Bias &amp; Q-Point Analyzer</h1>
+    <p>เลือกชนิด FET และรูปแบบไบอัส ปรับพารามิเตอร์ แล้วสังเกตจุด Q จากจุดตัดระหว่างสมการอุปกรณ์กับสมการวงจร พร้อม DC Drain Load Line</p>
+  </div>
+</header>
+
+<div class="shell">
+  <div class="layout">
+    <section class="card">
+      <h2>1 · เลือกกรณีศึกษา (EE01–EE09)</h2>
+      <form method="get" action="/" class="case-picker">
+        <select name="case" id="case">
+          {% for c in cases %}
+            <option value="{{ c.code }}" {% if c.code == selected %}selected{% endif %}>{{ c.code }} — {{ c.title }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit">โหลดค่า</button>
+      </form>
+      <p class="hint">{{ case_check }}</p>
+
+      <h2>2 · ตั้งค่าอุปกรณ์ / วงจร / พารามิเตอร์</h2>
+      <form method="post" action="/" class="calc-form">
+        <input type="hidden" name="case" value="{{ selected }}">
+        <div class="grid2">
+          <label>ชนิด FET
+            <select name="device">
+              <option value="jfet" {% if values.device == 'jfet' %}selected{% endif %}>JFET (N-channel)</option>
+              <option value="dmos" {% if values.device == 'dmos' %}selected{% endif %}>d-MOSFET (N-channel)</option>
+              <option value="emos" {% if values.device == 'emos' %}selected{% endif %}>e-MOSFET (N-channel)</option>
+            </select>
+          </label>
+          <label>รูปแบบไบอัส
+            <select name="bias">
+              <option value="fixed" {% if values.bias == 'fixed' %}selected{% endif %}>Fixed Bias</option>
+              <option value="self" {% if values.bias == 'self' %}selected{% endif %}>Self-Bias</option>
+              <option value="voltage_divider" {% if values.bias == 'voltage_divider' %}selected{% endif %}>Voltage-Divider Bias</option>
+              <option value="drain_feedback" {% if values.bias == 'drain_feedback' %}selected{% endif %}>Drain-to-Gate Feedback</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid3">
+          <label>V_DD (V)<input name="vdd" type="text" value="{{ values.vdd }}"></label>
+          <label>R_D (kΩ)<input name="rd" type="text" value="{{ values.rd }}"></label>
+          <label>R_S (kΩ)<input name="rs" type="text" value="{{ values.rs }}"></label>
+          <label>R1 (kΩ)<input name="r1" type="text" value="{{ values.r1 }}"></label>
+          <label>R2 (kΩ)<input name="r2" type="text" value="{{ values.r2 }}"></label>
+          <label>R_G (kΩ)<input name="rg" type="text" value="{{ values.rg }}"></label>
+          <label>V_G (V)<input name="vg" type="text" value="{{ values.vg }}"></label>
+          <label>I_DSS (mA)<input name="idss" type="text" value="{{ values.idss }}"></label>
+          <label>V_P (V, &lt;0)<input name="vp" type="text" value="{{ values.vp }}"></label>
+          <label>V_T (V)<input name="vt" type="text" value="{{ values.vt }}"></label>
+          <label>K (mA/V²)<input name="k" type="text" value="{{ values.k }}"></label>
+        </div>
+        <p class="hint">หน่วยทั้งหมด: V, kΩ, mA, mA/V² · R_G ไม่ส่งผลต่อ DC ภายใต้ I_G ≈ 0</p>
+        <button type="submit" class="primary">คำนวณ Q-point</button>
+      </form>
+
+      {% if error %}
+        <div class="notice warn"><strong>ไม่สามารถยืนยันผล:</strong> {{ error }}</div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2>3 · วงจรตามค่าปัจจุบัน</h2>
+      {% if schematic %}
+        <div class="diagram">{{ schematic | safe }}</div>
+      {% else %}
+        <p class="hint">กด “คำนวณ Q-point” เพื่อแสดงวงจรและผลลัพธ์จากชุดค่าปัจจุบัน</p>
+      {% endif %}
+    </section>
+  </div>
+
+  {% if result %}
+  <section class="card results">
+    <h2>4 · ผล Q-point และ Operating Status</h2>
+    <div class="status {{ 'ok' if result.status == 'VALID' else 'warn' }}">
+      <strong>{{ result.status }}</strong><span>{{ result.note }}</span>
+    </div>
+    <div class="grid4">
+      <div class="metric"><span>I_DQ</span><b>{{ '%.4f'|format(result.idq) }} mA</b></div>
+      <div class="metric"><span>V_GSQ</span><b>{{ '%.4f'|format(result.vgsq) }} V</b></div>
+      <div class="metric"><span>V_DSQ</span><b>{{ '%.4f'|format(result.vdsq) }} V</b></div>
+      <div class="metric"><span>V_G / V_S / V_D</span><b>{{ '%.3f'|format(result.vg_node) }} / {{ '%.3f'|format(result.vs_node) }} / {{ '%.3f'|format(result.vd_node) }} V</b></div>
+    </div>
+    <div class="eq">
+      <p><b>Device:</b> {{ device_label[result.device] }} — {{ result.equation }}</p>
+      <p><b>Bias Relation:</b> {{ bias_label[result.bias] }} — {{ result.bias_equation }}</p>
+      <p><b>Region Check:</b> {{ result.region_check }}</p>
+    </div>
+
+    <div class="plots">
+      <figure>
+        <img src="data:image/png;base64,{{ plot_transfer }}" alt="Transfer curve and bias line">
+        <figcaption>A · Transfer Characteristic × Bias Line → จุดตัด (V_GSQ, I_DQ)</figcaption>
+      </figure>
+      <figure>
+        <img src="data:image/png;base64,{{ plot_load }}" alt="DC drain load line">
+        <figcaption>B · DC Drain Load Line → Q (V_DSQ, I_DQ)</figcaption>
+      </figure>
+    </div>
+  </section>
+  {% endif %}
+</div>
+</body>
+</html>

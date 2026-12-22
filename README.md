@@ -1,5 +1,22 @@
 # jfet-analyzer
 
+ต่อยอดเป็น **Lab 06 (ENG29 2121) — FET Bias & Q-Point Analyzer** (Web UI ด้วย Flask)
+รองรับ N-channel **JFET / d-MOSFET / e-MOSFET** ครบ 9 กรณี **EE01–EE09** (Fixed, Self, Voltage-Divider, Drain-to-Gate Feedback) พร้อม Transfer×Bias Intersection, DC Drain Load Line, Node Voltages และ Operating Status/Warning
+
+## วิธีเปิดระบบ Lab 06 (Web)
+
+```powershell
+python -m pip install -r requirements.txt
+python -m flask --app app run --debug
+```
+
+เปิด `http://127.0.0.1:5000` → เลือกกรณี EE01–EE09 หรือเปลี่ยนพารามิเตอร์แล้วกด **คำนวณ Q-point**
+รายละเอียดการตรวจผล: `docs/lab06_validation.md`
+
+---
+
+## Lab 05 (ต้นทาง) — JFET CLI
+
 โปรเจกต์ Lab 05 (ENG29 2121) — วิเคราะห์ **N-channel JFET** แบบ DC:
 
 - **Transfer characteristic** ตามสมการ Shockley `I_D = I_DSS(1 − V_GS/V_P)²` (`V_P < 0`)
